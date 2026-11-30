@@ -4,7 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 [ -f .env ] || { echo "No .env: run 'cp .env.example .env' and check its settings." >&2; exit 1; }
-set -a; . ./.env; set +a
+set -a   # export every setting in .env
+# shellcheck source=.env.example
+. ./.env
+set +a
 
 # Run as you, so the server can read your model cache and API keys and write the slots directory.
 # (bash's own UID is read-only and not exported, so Compose can't use it.)

@@ -7,7 +7,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 [ -f .env ] || { echo "No .env: run 'cp .env.example .env' and check its settings." >&2; exit 1; }
-set -a; . ./.env; set +a
+set -a   # export every setting in .env
+# shellcheck source=.env.example
+. ./.env
+set +a
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -25,7 +28,21 @@ if [ -n "$(git -C "$src" --no-optional-locks status --porcelain --untracked-file
     commit="${commit}-dirty"
 fi
 # Web UI version: the checkout's latest release tag (e.g. b12345), so the UI matches the server.
-ui_version="$(git -C "$src" --no-optional-locks describe --tags --abbrev=0 --match 'b[0-9]*' 2>/dev/null || true)"
+# describe --long gives <tag>-<commits since the tag>-g<sha>, e.g. b12345-12-g2a4daf0e0.
+desc="$(git -C "$src" --no-optional-locks describe --tags --long --match 'b[0-9]*' 2>/dev/null || true)"
+ui_version="${desc%-*-*}"
+ahead="${desc%-*}"; ahead="${ahead##*-}"
+if [ -z "$desc" ]; then
+    echo "Web UI version: none found (no b* release tags in $src); the build downloads the latest UI."
+else
+    echo "Web UI version: $ui_version (HEAD is $ahead commits past it)"
+fi
+# A local checkout updated with `git pull` may lack recent tags, which would pin an old UI.
+if [ -n "${LLAMA_SRC:-}" ] && { [ -z "$desc" ] || [ "$ahead" -gt 100 ]; }; then
+    echo "Warning: the checkout's release tags look stale, so the web UI may not match the server." >&2
+    echo "  Fetch them (the remote that points to ggml-org/llama.cpp), then run build.sh again:" >&2
+    echo "  git -C \"$src\" fetch upstream --tags" >&2
+fi
 
 # Build context: tracked files as they are in the working tree (no .git, build dirs or venvs).
 ctx="$tmp/context"

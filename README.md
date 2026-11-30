@@ -41,7 +41,7 @@ Paths in `.env` can use `${HOME}` and other environment variables. Don't use `~`
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `LLAMA_SRC` | empty | Path to a local llama.cpp checkout to build. `build.sh` copies its tracked files as they are, uncommitted edits included, and never writes to it. Empty: clone `LLAMA_REF` from https://github.com/ggml-org/llama.cpp. |
+| `LLAMA_SRC` | empty | Path to a local llama.cpp checkout to build. `build.sh` copies its tracked files as they are, uncommitted edits included, and never writes to it. Fetch its release tags first (`git fetch upstream --tags`, where `upstream` is your remote for ggml-org/llama.cpp): `git pull` doesn't fetch tags, and the newest tag picks the web UI version. Empty: clone `LLAMA_REF` from https://github.com/ggml-org/llama.cpp. |
 | `LLAMA_REF` | `master` | Branch or release tag (e.g. `b12345`) to clone when `LLAMA_SRC` is empty. |
 | `CUDA_VERSION` | `12.8.1` | CUDA version of the image. Must be 12.x, and at most what your driver supports. See [Driver and CUDA compatibility](#driver-and-cuda-compatibility). |
 | `CUDA_ARCHITECTURES` | `70` | GPU architectures to compile for. See [GPU architectures](#gpu-architectures). |
