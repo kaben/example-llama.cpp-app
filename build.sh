@@ -4,17 +4,26 @@
 #                    The checkout is only read.
 #   LLAMA_SRC empty: clone LLAMA_REF from https://github.com/ggml-org/llama.cpp into a temporary directory.
 # Tags: llama-app/llama-server:<commit>[-dirty] and llama-app/llama-server:latest (used by compose.yaml).
+
+# Shell options:
+# `-e`: exit immediately, with its status, when any command fails.
+# `-u`: fail on any reference to an unset variable (except `$*` and `$@`).
+# `-o pipefail`: a pipeline fails if any command in it fails, not only the last one.
 set -euo pipefail
+# Switch to directory containing this script.
 cd "$(dirname "$0")"
+# Exit with error if `.env` not found. Otherwise load `.env`.
 [ -f .env ] || { echo "No .env: run 'cp .env.example .env' and check its settings." >&2; exit 1; }
 set -a   # export every setting in .env
 # shellcheck source=.env.example
 . ./.env
 set +a
 
+# Make a temporary scratch directory, and ensure its removal upon exit.
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
+# Use the checkout in `LLAMA_SRC` if set; otherwise clone `LLAMA_REF` of llama.cpp from GitHub.
 if [ -n "${LLAMA_SRC:-}" ]; then
     src="$LLAMA_SRC"
 else
@@ -23,6 +32,8 @@ else
     git clone --filter=blob:none --branch "${LLAMA_REF:-master}" https://github.com/ggml-org/llama.cpp "$src"
 fi
 
+# Set `commit` to the checked-out commit ID (HEAD) of the llama.cpp source. If tracked files have
+# uncommitted changes, append "-dirty".
 commit="$(git -C "$src" --no-optional-locks rev-parse --short HEAD)"
 if [ -n "$(git -C "$src" --no-optional-locks status --porcelain --untracked-files=no)" ]; then
     commit="${commit}-dirty"
@@ -44,11 +55,13 @@ if [ -n "${LLAMA_SRC:-}" ] && { [ -z "$desc" ] || [ "$ahead" -gt 100 ]; }; then
     echo "  git -C \"$src\" fetch upstream --tags" >&2
 fi
 
-# Build context: tracked files as they are in the working tree (no .git, build dirs or venvs).
+# Copy the source's git-tracked files, as they are in the working tree, to the build context
+# (so no .git, build dirs or venvs).
 ctx="$tmp/context"
 mkdir "$ctx"
 git -C "$src" --no-optional-locks ls-files -z | tar -C "$src" --null -T - -cf - | tar -C "$ctx" -xf -
 
+# Build Docker container image for running Llama.cpp.
 image=llama-app/llama-server
 docker build -f "$PWD/Dockerfile" \
     --build-arg CUDA_VERSION="${CUDA_VERSION:-12.8.1}" \

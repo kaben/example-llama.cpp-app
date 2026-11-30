@@ -1,6 +1,6 @@
 # example-llama.cpp-app
 
-Run [llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-server` on an NVIDIA GPU with Docker Compose, in **router mode**. One server lists every model in your Hugging Face cache, loads a model when a request names it, and unloads models to make room. It speaks the OpenAI API (`/v1/chat/completions`, `/v1/models`) and has a web UI. Per-model settings live in a small presets file, `models.ini`.
+Run [llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-server` on an NVIDIA GPU with Docker Compose, in **router mode**. One server lists every model in your Hugging Face cache, loads a model when a request names it, and unloads models to make room. It speaks the OpenAI and Anthropic APIs and has a web UI (see [About llama-server](#about-llama-server)). Per-model settings live in a small presets file, `models.ini`.
 
 The defaults are set for an NVIDIA V100. Other GPUs need one setting changed (see [GPU architectures](#gpu-architectures)).
 
@@ -13,6 +13,14 @@ The defaults are set for an NVIDIA V100. Other GPUs need one setting changed (se
   docker run --rm --gpus all nvidia/cuda:12.8.1-base-ubuntu24.04 nvidia-smi
   ```
 - `git`, and the Hugging Face CLI `hf` for downloading models: `pip install -U huggingface_hub` (or `uv tool install huggingface_hub`).
+- An API key file (see [API key](#api-key)); `openssl` to generate a key.
+
+## About llama-server
+
+`llama-server` is llama.cpp's HTTP server. Its documentation: [tools/server/README.md](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md), including
+- [OpenAI-compatible API endpoints](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#openai-compatible-api-endpoints) (`/v1/chat/completions`, `/v1/models`, ...): base URL `http://127.0.0.1:9931/v1`.
+- [Anthropic-compatible API endpoints](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#anthropic-compatible-api-endpoints) (`/v1/messages`): base URL `http://127.0.0.1:9931`.
+- [Using multiple models](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#using-multiple-models): router mode and the presets file.
 
 ## Quick start
 
@@ -20,8 +28,8 @@ The defaults are set for an NVIDIA V100. Other GPUs need one setting changed (se
 git clone https://github.com/kaben/example-llama.cpp-app.git
 cd example-llama.cpp-app
 cp .env.example .env            # then check the settings in .env
-mkdir -p ~/.config/llama.cpp
-openssl rand -hex 32 > ~/.config/llama.cpp/api-keys && chmod 600 ~/.config/llama.cpp/api-keys
+API_KEYS=~/.config/llama.cpp/api-keys   # create an API key (see "API key")
+mkdir -p "$(dirname "$API_KEYS")" && openssl rand -hex 32 > "$API_KEYS" && chmod 600 "$API_KEYS"
 ./build.sh                      # build the image (10-30 minutes)
 hf download ggml-org/Qwen3.5-0.8B-GGUF --include 'Qwen3.5-0.8B-Q8_0.gguf'
 ./launch.sh                     # start the server
@@ -60,6 +68,19 @@ Changing a build setting takes effect at the next `./build.sh`, then `./launch.s
 | `USER_UID`, `USER_GID` | empty (your user) | User and group the server runs as. Empty: `launch.sh` uses `id -u` and `id -g`, so the server can read your model cache and key file. |
 
 Changing a run setting takes effect at the next `./launch.sh`.
+
+## API key
+
+Every request to the server must send an API key, as `Authorization: Bearer <key>` (OpenAI clients) or `x-api-key: <key>` (Anthropic clients). The server reads its keys from the file in the `API_KEYS` setting, one key per line, and `launch.sh` won't start without it. To generate a random key and store it there (set `API_KEYS` here to the same path as in `.env`):
+
+```bash
+API_KEYS=~/.config/llama.cpp/api-keys
+mkdir -p "$(dirname "$API_KEYS")"
+openssl rand -hex 32 > "$API_KEYS"
+chmod 600 "$API_KEYS"    # readable only by you
+```
+
+To add a key for another person or client, append a line (`openssl rand -hex 32 >> "$API_KEYS"`), then run `./reload.sh`. To revoke one, delete its line and run `./reload.sh`.
 
 ## GPU architectures
 
@@ -158,7 +179,7 @@ The first request for a model loads it, which takes a while. Other OpenAI-compat
 docker compose down
 ```
 
-## Ollama models
+## Ollama models incompatibility
 
 The Ollama model store and the Hugging Face cache use different layouts, so this setup can't use models downloaded with Ollama; download them again with `hf download`. To read more, search for e.g. "ollama model storage vs huggingface hub cache gguf".
 
