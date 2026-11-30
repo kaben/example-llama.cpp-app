@@ -1,0 +1,46 @@
+# llama-server in router mode: one server that loads and unloads models on demand and routes each
+# request to the model it names. Settings come from .env (see .env.example); start it with ./launch.sh.
+
+name: llama-app
+
+services:
+  llama:
+    image: llama-app/llama-server:latest   # built by ./build.sh
+    user: "${USER_UID:-1000}:${USER_GID:-1000}"   # launch.sh sets these to your user
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command:   # llama-server wants "--opt value", not "--opt=value"
+      - --host
+      - 0.0.0.0
+      - --port
+      - "9931"
+      - --models-preset
+      - /config/models.ini
+      - --slot-save-path
+      - /slots
+      - --api-key-file
+      - /run/secrets/api_keys
+    environment:
+      HF_HUB_CACHE: /hf   # router mode lists the models in this cache
+    secrets: [api_keys]
+    volumes:
+      - ${HF_CACHE:?set HF_CACHE in .env}:/hf:ro
+      - ${MODELS_PRESET:?set MODELS_PRESET in .env}:/config/models.ini:ro
+      - ${KV_SLOTS:?set KV_SLOTS in .env}:/slots
+    ports:
+      - "${BIND:?set BIND in .env}:9931"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9931/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 1m
+
+secrets:
+  api_keys:
+    file: ${API_KEYS:?set API_KEYS in .env}   # one key per line
