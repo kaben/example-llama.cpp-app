@@ -6,6 +6,7 @@ The defaults are set for an NVIDIA V100. Other GPUs need one setting changed (se
 
 ## Requirements
 
+- An NVIDIA GPU. `.env.example` is configured for a V100 (`CUDA_ARCHITECTURES=70`); for other GPUs, change `CUDA_ARCHITECTURES` (see [GPU architectures](#gpu-architectures)).
 - Linux with an NVIDIA driver that supports CUDA 12.x (see [Driver and CUDA compatibility](#driver-and-cuda-compatibility)).
 - [Docker](https://docs.docker.com/engine/install/) with the Compose plugin (`docker compose version`).
 - The [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). Check it with:
