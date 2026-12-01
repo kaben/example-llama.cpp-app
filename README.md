@@ -23,7 +23,7 @@ The defaults are set for an NVIDIA V100. Other GPUs need one setting changed (se
 - [Anthropic-compatible API endpoints](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#anthropic-compatible-api-endpoints) (`/v1/messages`): base URL `http://127.0.0.1:9931`.
 - [Using multiple models](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#using-multiple-models): router mode and the presets file.
 
-`llama-server` provides a web interface at the root URL `/` (e.g. [http://127.0.0.1:9931/](http://127.0.0.1:9931/)).
+`llama-server` provides a web interface at the root URL `/` (e.g. `http://127.0.0.1:9931/`).
 
 ## Quick start
 
