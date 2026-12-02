@@ -176,6 +176,10 @@ curl -s http://127.0.0.1:9931/v1/chat/completions -H "Authorization: Bearer $KEY
 
 The first request for a model loads it, which takes a while. Other OpenAI-compatible clients work with base URL `http://127.0.0.1:9931/v1` and an API key from the key file.
 
+## Smoke test
+
+`./smoke-test.sh` runs the checks above against a built image by itself: it starts the image as a separate container on port 9931 with a throwaway API key, checks that requests without a key or with a wrong key get `401`, that `/v1/models` lists the test model and that a chat completion returns text, then stops and removes the container. The model must already be in `HF_CACHE` (default `ggml-org/Qwen3.5-0.8B-GGUF:Q8_0`, see [Download a model](#download-a-model-from-hugging-face)). Stop the service first (`docker compose down`): the port must be free. Options, as environment variables: `SMOKE_IMAGE` (default `llama-app/llama-server:latest`), `SMOKE_MODEL`, `SMOKE_PORT`, `SMOKE_GPUS` (default `all`). Exit status 0 means every check passed.
+
 ## Stop
 
 ```bash
@@ -197,6 +201,7 @@ The Ollama model store and the Hugging Face cache use different layouts, so this
 | `compose.yaml` | The `llama` service: router mode, GPUs, mounts, port, API keys. |
 | `launch.sh` | Checks the API key file, creates the slots directory, starts the service. |
 | `reload.sh` | Restarts the service after editing `models.ini` or downloading a model. |
+| `smoke-test.sh` | Tests a built image: API-key rejection, `/v1/models`, a chat completion. |
 | `models.ini` | Model presets: per-model settings for router mode. |
 | `LICENSE` | MIT license. |
 
