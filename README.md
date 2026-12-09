@@ -1,5 +1,7 @@
 # example-llama.cpp-app
 
+Last verified with llama.cpp [v1.1.1](https://github.com/ggml-org/llama.cpp/releases/tag/v1.1.1) on 2026-12-08: built with CUDA_ARCHITECTURES=86 and passed `smoke-test.sh` (RTX 3090).
+
 Run [llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-server` on an NVIDIA GPU with Docker Compose, in **router mode**. One server lists every model in your Hugging Face cache, loads a model when a request names it, and unloads models to make room. It speaks the OpenAI and Anthropic APIs and has a web UI (see [About llama-server](#about-llama-server)). Per-model settings live in a small presets file, `models.ini`.
 
 The defaults are set for an NVIDIA V100. Other GPUs need one setting changed (see [GPU architectures](#gpu-architectures)).
